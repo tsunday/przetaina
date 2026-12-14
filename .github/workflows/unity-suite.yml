@@ -1,0 +1,95 @@
+name: Zestaw testów Unity
+
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        type: string
+        required: true
+    secrets:
+      UNITY_LICENSE:
+        required: false
+      UNITY_EMAIL:
+        required: false
+      UNITY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.mode }} / ${{ matrix.sha }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - name: Unity Test Runner
+        id: unity
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: ${{ matrix.mode }}
+          githubToken: ''
+          coverageEnabled: ${{ matrix.mode == 'playmode' }}
+          coverageOptions: 'generateAdditionalReports;assemblyFilters:+Przetaina.Runtime'
+          customParameters: -debugCodeOptimization
+      - name: Potwierdź wykonanie testów projektu
+        shell: python
+        env:
+          ARTIFACTS: ${{ steps.unity.outputs.artifactsPath }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          assembly = {"editmode": "Przetaina.EditMode.dll", "playmode": "Przetaina.PlayMode.dll"}[os.environ["MODE"]]
+          artifacts = os.environ["ARTIFACTS"]
+          reports = Path(artifacts).rglob("*.xml") if artifacts else ()
+          for report in reports:
+              root = ET.parse(report).getroot()
+              suite = root.find(f".//test-suite[@type='Assembly'][@name='{assembly}']")
+              if root.tag == "test-run" and suite is not None:
+                  passed = int(suite.attrib["passed"])
+                  if root.attrib["result"] == "Passed" and passed > 0 and passed == int(suite.attrib["total"]):
+                      print(f"{assembly} — {passed} testów zakończonych sukcesem")
+                      break
+          else:
+              raise SystemExit(f"Brak kompletnego, pozytywnego wyniku NUnit dla {assembly}.")
+      - name: Sprawdź pokrycie Przetaina.Runtime (minimum 80%)
+        if: matrix.mode == 'playmode'
+        env:
+          COVERAGE_DIR: ${{ steps.unity.outputs.coveragePath }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          directory = os.environ["COVERAGE_DIR"]
+          reports = list(Path(directory).rglob("Cobertura.xml")) if directory else []
+          if len(reports) != 1:
+              raise SystemExit(f"Oczekiwano jednego raportu Cobertura, znaleziono {len(reports)}.")
+          package = ET.parse(reports[0]).find("./packages/package[@name='Przetaina.Runtime']")
+          if package is None or package.find("./classes/class/lines/line") is None:
+              raise SystemExit("Brak pomiaru linii zestawu Przetaina.Runtime.")
+          rate = float(package.attrib["line-rate"])
+          print(f"Pokrycie linii Przetaina.Runtime wynosi {rate:.2%}.")
+          if not 0.80 <= rate <= 1:
+              raise SystemExit(1)
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.unity.outcome != 'skipped'
+        with:
+          name: wyniki-${{ matrix.mode }}-${{ matrix.sha }}
+          path: |
+            artifacts/
+            ${{ steps.unity.outputs.coveragePath }}

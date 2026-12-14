@@ -1,0 +1,91 @@
+name: Testy Unity
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Zaplanuj testy
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      batches: ${{ steps.plan.outputs.batches }}
+    steps:
+      - name: Sprawdź dostęp do licencji na PR z forka
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::Sekrety Unity są dostępne dla zaufanych gałęzi repozytorium. Opiekun może sprawdzić zmiany i otworzyć PR z takiej gałęzi."
+          exit 1
+      # GitHub dołącza do zdarzenia push najwyżej 2048 commitów.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.event.commits[2047].id != ''
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Wybierz commity i zestawy testów
+        id: plan
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          sha = os.environ["GITHUB_SHA"]
+          if os.environ["GITHUB_EVENT_NAME"] == "push":
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+              commits = [c["id"] for c in event["commits"]]
+              if len(commits) >= 2048:
+                  before = event["before"]
+                  revision = sha if event["created"] else f"{before}..{sha}"
+                  commits = subprocess.check_output(["git", "rev-list", revision], text=True).splitlines()
+              commits = list(dict.fromkeys([*commits, sha]))
+              jobs = [{"mode": "editmode", "sha": commit} for commit in commits]
+          else:
+              jobs = [{"mode": mode, "sha": sha} for mode in ("editmode", "playmode")]
+
+          # Każda macierz GitHub Actions może utworzyć do 256 zadań.
+          batches = [{"number": i // 256 + 1, "matrix": {"include": jobs[i:i + 256]}}
+                     for i in range(0, len(jobs), 256)]
+          output = "batches=" + json.dumps(batches, separators=(",", ":"))
+          if len(output.encode("utf-16-le")) >= 1024 * 1024:
+              raise SystemExit("Lista commitów przekracza limit 1 MiB wyjścia zadania GitHub Actions.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(output, file=out)
+
+  tests:
+    name: Partia ${{ matrix.batch.number }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: ${{ fromJSON(needs.plan.outputs.batches) }}
+    uses: ./.github/workflows/unity-suite.yml
+    with:
+      matrix: ${{ toJSON(matrix.batch.matrix) }}
+    secrets:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+
+  result:
+    # Wynik push ma osobną nazwę, ponieważ GitHub wiąże wymagany check z jego nazwą.
+    name: ${{ github.event_name == 'push' && 'Unity push result' || 'Unity merge gate' }}
+    if: always() && (github.event_name != 'push' || !github.event.deleted)
+    needs: [plan, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wymagaj powodzenia całej macierzy
+        env:
+          PLAN: ${{ needs.plan.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: test "$PLAN" = success && test "$TESTS" = success
