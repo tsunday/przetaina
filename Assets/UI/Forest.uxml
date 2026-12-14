@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <Style src="Forest.uss" />
+  <ui:VisualElement name="menu" class="screen">
+    <ui:VisualElement class="card">
+      <ui:Label text="Przetaina" class="title" />
+      <ui:Button name="start" text="Start gry" />
+      <ui:Button name="load" text="Wczytaj" />
+      <ui:Button name="quit" text="Zakończ" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+  <ui:VisualElement name="walk">
+    <ui:Label text="W / S lub ↑ / ↓   ·   spacer ścieżką" />
+    <ui:Button name="return" text="Zapisz i wróć" />
+  </ui:VisualElement>
+</ui:UXML>

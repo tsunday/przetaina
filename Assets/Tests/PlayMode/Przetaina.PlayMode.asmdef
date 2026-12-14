@@ -1,0 +1,5 @@
+{
+  "name": "Przetaina.PlayMode",
+  "references": ["Przetaina.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

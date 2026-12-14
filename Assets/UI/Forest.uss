@@ -1,0 +1,32 @@
+.screen {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 9%;
+}
+.card, #walk {
+    background-color: rgba(15, 29, 28, 0.94);
+    padding: 22px 30px;
+}
+.card { width: 285px; }
+.title {
+    font-size: 46px;
+    color: rgb(242, 219, 170);
+    margin-bottom: 20px;
+}
+Button {
+    background-color: rgb(55, 76, 62);
+    color: rgb(248, 238, 216);
+    font-size: 20px;
+    margin: 4px 0;
+    padding: 8px 18px;
+    border-width: 0;
+}
+Button:hover, Button:focus { background-color: rgb(88, 104, 71); }
+Button:disabled { opacity: 0.45; }
+#walk {
+    position: absolute;
+    bottom: 4%;
+    left: 3%;
+}
+#walk Label { color: rgb(232, 224, 202); font-size: 15px; }

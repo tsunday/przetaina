@@ -1,0 +1,6 @@
+{
+  "name": "Przetaina.EditMode",
+  "references": ["Przetaina.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
