@@ -30,3 +30,19 @@ Button:disabled { opacity: 0.45; }
     left: 3%;
 }
 #walk Label { color: rgb(232, 224, 202); font-size: 15px; }
+#walk {
+    max-width: 46%;
+    padding: 12px 18px;
+}
+#walk Label { white-space: normal; }
+#walk #objective, .end-title {
+    color: rgb(242, 219, 170);
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+#walk #prompt { color: rgb(250, 212, 144); font-size: 19px; }
+#walk #caption { margin-top: 3px; margin-bottom: 5px; }
+#walk.finale {
+    top: 3%;
+    bottom: auto;
+}

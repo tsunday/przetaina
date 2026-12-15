@@ -9,7 +9,16 @@
     </ui:VisualElement>
   </ui:VisualElement>
   <ui:VisualElement name="walk">
+    <ui:Label name="objective" />
+    <ui:Label name="caption" />
+    <ui:Label name="prompt" />
     <ui:Label text="W / S lub ↑ / ↓   ·   spacer ścieżką" />
     <ui:Button name="return" text="Zapisz i wróć" />
+  </ui:VisualElement>
+  <ui:VisualElement name="ending" class="screen">
+    <ui:VisualElement class="card">
+      <ui:Label text="Wszyscy wrócili" class="end-title" />
+      <ui:Button name="finish" text="Wróć do menu" />
+    </ui:VisualElement>
   </ui:VisualElement>
 </ui:UXML>
