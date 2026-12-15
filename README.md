@@ -17,13 +17,15 @@ Deployment: local
 Agent odpowiedzialny za koordynacje prac agentów nad projektem. Główny punkt kontaktu dla człowieka.
 
 2. Implementator
-Agent wprowadzający zmiany w projekcie, zgodnie ze specyfikacją i poleceniem Coordinator agenta
+Agent wprowadzający zmiany w projekcie, zgodnie ze specyfikacją i poleceniem Coordinator agenta.
 
 3. QA Agent
 Agent zapewniający weryfikację projektu w oparciu o podaną specyfikację. Utrzymujący testy i pokrycie testowe na poziomie conajmniej 80% kodu.
 
 4. Reviewer
 Agent przeglądający otwarte zmiany (Pull Requests), znajdujący błędy i niedociągnięcia w kodzie. Zgłaszający komentarze oraz ewentualnie zatwierdzający zmiany.
+
+5. Threat modeling agent (optional)
 
 ## Product Specification
 Przeczytaj GameSpec.md
@@ -32,13 +34,15 @@ Przeczytaj GameSpec.md
 
 Dodaj katalog repozytorium do Unity Hub i otwórz go w Unity **6000.3.26f1**. W oknie Project otwórz `Assets/Scenes/Przetaina.unity` i naciśnij **Play**.
 
-Wybierz **Start gry**, aby wejść na leśną ścieżkę. Klawisze **W/S** lub **↑/↓** prowadzą wzdłuż szlaku. **Esc** i przycisk **Zapisz i wróć** zapisują pozycję lokalnie i otwierają menu. **Wczytaj** jest dostępne po zapisaniu spaceru. **Zakończ** zamyka aplikację lub kończy tryb Play w edytorze.
+Wybierz **Start gry**, aby wejść na leśny trakt. Klawisze **W / ↑** prowadzą w głąb lasu, a **S / ↓** w stronę wsi. Przy dębie, szałasie i brodzie naciśnij **E**, gdy pojawi się podpis czynności. Po podniesieniu dzwonu wróć do dębu, zawieś go i zaczekaj na trzeciego pielgrzyma.
+
+**Esc** i przycisk **Zapisz i wróć** zapisują pozycję i postęp w jednym lokalnym slocie. **Wczytaj** wznawia wyprawę, a po jej ukończeniu pokazuje finał. Starszy zapis odtwarza pozycję i rozpoczyna historię od oględzin haka. **Zakończ** zamyka aplikację lub kończy tryb Play w edytorze.
 
 Aby zbudować aplikację lokalnie, otwórz **File → Build Profiles**, wybierz platformę desktopową z zainstalowanym modułem i kliknij **Build And Run**. Scena startowa znajduje się na liście scen projektu.
 
 ## Weryfikacja
 
-W **Window → General → Test Runner** uruchom zestawy **EditMode** i **PlayMode**. Pierwszy sprawdza ruch i granice ścieżki. Drugi ładuje scenę gry i sprawdza przyciski menu, zapis oraz odtworzenie pozycji.
+W **Window → General → Test Runner** uruchom zestawy **EditMode** i **PlayMode**. EditMode sprawdza ruch, granice ścieżki i kolejność czynności. PlayMode ładuje scenę gry i sprawdza przejście czterech aktów, przerwanie finału oraz odtworzenie stanu po zapisie.
 
 ### GitHub Actions
 
